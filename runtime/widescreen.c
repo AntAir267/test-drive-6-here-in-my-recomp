@@ -145,8 +145,11 @@ static void sun_log(void)
    mode only sets its own coordinates and the picture fills the screen at the screen's
    resolution (vk.c res_update), so the line shows that size: written into the entry for the
    call, then put back. */
+int videomenu_text_hook(CPU *c);
 static int resolution_text_hook(CPU *c)
 {
+    if (videomenu_text_hook(c))                              /* (VIDEO OPTIONS' own lines: videomenu.c) */
+        return 1;
     int w = 0, h = 0;
     uint32_t list = R32(0x577224u), sel = R32(0x65de9cu + c->ecx * 4u);
     if (strcasecmp(option_str("resolution", "original"), "native") || !list || !sel || c->ecx > 16)

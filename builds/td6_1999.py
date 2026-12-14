@@ -65,6 +65,10 @@ HOOKS = {
     # smooth motion (camera.c): a race frame's drawing starting, after its physics ticks (0x445850
     # calls it once a frame; it picks the track sections to draw)
     0x457580: 'race_draw',
+    # VIDEO OPTIONS (videomenu.c): the screen's handler (screen 9; state 0x65b674 0 sets it up) and the
+    # mode list matched to the chosen mode on leaving
+    0x41c0d0: 'video_options',
+    0x41c270: 'video_mode_sync',
 }
 CONSTS = {}
 # Fixed memory operands the runtime may point elsewhere (rm_<name>): the race frame's tick fraction

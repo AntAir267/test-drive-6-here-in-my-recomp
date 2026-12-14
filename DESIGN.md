@@ -249,6 +249,17 @@ Screenshots: the renderer's own frame dumps (a spectacle capture takes in every 
   and 0.2.0-alpha's Windows zip was not exposed: no new release. Checks [verified]: the four
   scenes identical to v0.2.51's; both downloads build; the Windows game under Proton 10's Wine
   equals the Linux Zig build on all 1800 race frames.
+- VIDEO OPTIONS (2026-12-14, Ant; public issue #1): RESOLUTION's list goes one past the game's
+  modes to NATIVE (options.txt resolution = native; on leaving the game gets its largest mode),
+  and a FRAME RATE line before EXIT sets frame_limit (60..240, SCREEN, UNLIMITED); both are saved
+  to options.txt and applied at once (port_options_changed: renderer and widescreen re-read).
+  runtime/videomenu.c has the screen's layout (template arrays, the record's exit map, string
+  0x1e8 as the label). Its memory writes wait for the screen's first opening, so Enhanced runs
+  that never open it keep their hashes. Also 2026-12-14: port_option_default, so a first start
+  writes options.txt again (lost in the move onto the toolkit). Checks [verified]: the four scenes
+  identical to baseline-54; the screen stepped, left and reopened (frame dumps; options.txt
+  written, NATIVE kept); a race with the saved settings at 1280x800; the file compiles for
+  Windows. [guess] the frame limit changing live (frame_limit_options) was not timed in real time.
 - v0.2.51 (2026-11-24): the DirectSoundEnumerate order fixed in the toolkit; regenerated (v0.2.47's
   icall -> ijump and SEH scope tables). Checks [verified]: the four scenes identical to v0.2.46's;
   a Zig build's heap now matches gcc's, frame 1 differing only in 69 bytes of decoded movie sound

@@ -14,6 +14,9 @@ void padgame_init(void);
 void padgame_frame(unsigned long frame);
 void camera_init(void);
 void camera_frame(void);
+void videomenu_init(void);
+void widescreen_options(void);
+void vkr_options(void);
 
 /* the display layer (DirectDraw and Direct3D 7 on Vulkan), before DirectSound and DirectInput */
 void port_graphics_init(void)
@@ -30,6 +33,15 @@ void game_init(void)
     widescreen_init();
     padgame_init();
     camera_init();
+    videomenu_init();
+}
+
+/* an option changed in the game's menus (videomenu.c): the renderer's resolution and widescreen
+   read again (the toolkit has already done the frame limit and the controllers) */
+void port_options_changed(void)
+{
+    vkr_options();
+    widescreen_options();
 }
 
 /* each presented frame: in --test runs (with TD6_TEST_MUSIC=1) the music's samples come at frame

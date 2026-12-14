@@ -30,8 +30,11 @@ All optional, in `options.txt` (see [Settings](#settings-optionstxt) below):
 
 ## Settings (options.txt)
 
-Resolution, frame rate and the other additions are set in a text file, `options.txt`, in the
-game's user folder:
+Resolution and frame rate can be set in the game's VIDEO OPTIONS: RESOLUTION goes one step past
+the game's largest mode to NATIVE (the screen's or window's own size), and FRAME RATE sets the
+limit (60 to 240, SCREEN or UNLIMITED). Both take effect at once and are saved.
+
+Everything, those two included, is kept in a text file, `options.txt`, in the game's user folder:
 
 - **Linux:** `~/.local/share/td6-native/options.txt`
 - **Windows:** `%APPDATA%\td6-native\options.txt` (paste that into Explorer's address bar)
