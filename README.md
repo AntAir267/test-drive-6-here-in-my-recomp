@@ -17,7 +17,7 @@ anything is built.
 
 ## What's new
 
-All optional, in `~/.local/share/td6-native/options.txt` (written with comments on first start):
+All optional, in `options.txt` (see [Settings](#settings-optionstxt) below):
 
 - Any resolution, window or full screen (Alt+Enter), widescreen at the screen's own shape (Hor+:
   a wider view, not a stretched one), the menus' frame and backgrounds across the screen and the
@@ -27,6 +27,39 @@ All optional, in `~/.local/share/td6-native/options.txt` (written with comments 
   steering), the keyboard beside it, hot-plugging, Xbox names on the controller screen, rumble
   (the game's own force feedback, which it never got to play on most pads), with a strength
 - Movies (Bink) and music (WMA) through FFmpeg, 3D sound on a software mixer
+
+## Settings (options.txt)
+
+Resolution, frame rate and the other additions are set in a text file, `options.txt`, in the
+game's user folder:
+
+- **Linux:** `~/.local/share/td6-native/options.txt`
+- **Windows:** `%APPDATA%\td6-native\options.txt` (paste that into Explorer's address bar)
+
+The first start writes it, listing every option at its default with a comment, each line
+commented out with `#`. Take away the `#` and change the value, then start the game again.
+(0.2.0-alpha doesn't write it: make the file yourself, as a plain text file with lines like
+the example below.)
+
+For example, full screen at the screen's own resolution and shape, at up to 144 frames a second:
+
+```
+display = fullscreen
+resolution = native
+widescreen = on
+frame_limit = 144
+```
+
+- `resolution`: `original` draws at the mode chosen in VIDEO OPTIONS (640x480 to 1600x1200, as the
+  game offers them) and scales it to the window; `native` draws at the screen's (or window's) own
+  size, whatever VIDEO OPTIONS says, and VIDEO OPTIONS then shows that size.
+- `widescreen`: `off` (4:3 as shipped), `on` (the screen's shape, a wider view) or a shape such as
+  `16:9`.
+- `frame_limit`: `off` (no limit; with `vsync = on`, the screen's refresh rate), `screen` (just
+  under the refresh rate, for G-Sync / FreeSync) or a number of frames a second. Races keep the
+  right speed at any rate; the menus run at `menu_fps` (60).
+- `vsync`: `on` or `off`. `display`: `window` or `fullscreen` (Alt+Enter switches too).
+- `smooth_camera`, `rumble`, `controller_deadzone`: see their comments in the file.
 
 ## Getting it
 

@@ -1,6 +1,7 @@
 /* Test Drive 6 on the AntiStatic runtime: the port's own set-up and frames, through the
    runtime core's port hooks (weak defaults in third_party/antistatic/runtime/win32). */
 #include <stdlib.h>
+#include <strings.h>
 #include "runtime.h"
 #include "image.h"
 #include "options.h"
@@ -63,6 +64,44 @@ double port_frame_limit_ms(double ms)
 void port_pad_frame(unsigned long frame)
 {
     padgame_frame(frame);
+}
+
+/* options.txt: the first start (outside test runs) writes every option listed here, commented out at
+   its default, each with its comment */
+int port_option_default(int i, const char **key, const char **value)
+{
+    static const char *const def[][2] = {
+        {"display", "window"}, {"resolution", "original"}, {"widescreen", "off"}, {"vsync", "on"},
+        {"frame_limit", "off"}, {"menu_fps", "60"}, {"smooth_camera", "on"}, {"rumble", "on"},
+        {"controller_deadzone", "6"}};
+    if (i < 0 || i >= (int)(sizeof def / sizeof def[0]))
+        return 0;
+    *key = def[i][0];
+    *value = def[i][1];
+    return 1;
+}
+
+const char *port_option_help(const char *key)
+{
+    static const char *const help[][2] = {
+        {"display", "display: window or fullscreen (Alt+Enter switches too)"},
+        {"resolution", "resolution: original (the game's display mode, scaled to the window) or native "
+                       "(drawn at the screen's own size; VIDEO OPTIONS then shows that size)"},
+        {"widescreen", "widescreen: off (4:3 as shipped), on (match the screen), or an aspect such as 16:9"},
+        {"vsync", "vsync: on (frames wait for the screen) or off"},
+        {"frame_limit", "frame_limit: off (no limit; with vsync on, the screen's refresh), screen (3 under "
+                        "the screen's refresh, for G-Sync / FreeSync) or a rate such as 60 or 144"},
+        {"menu_fps", "menu_fps: the front end's frame rate (its animations move a step a frame, made for "
+                     "60 Hz): 60, another rate, or off"},
+        {"smooth_camera", "smooth_camera: on (races move evenly above 30 fps) or off (as the game: the "
+                          "picture steps at each 30 Hz physics tick, seen on hills and jumps)"},
+        {"rumble", "rumble: on (the game's own strength, 75 %), off, or a strength: 25, 50, 75 or 100"},
+        {"controller_deadzone", "controller_deadzone: the sticks' dead zone against resting drift, percent"},
+        {NULL, NULL}};
+    for (int h = 0; help[h][0]; h++)
+        if (!strcasecmp(help[h][0], key))
+            return help[h][1];
+    return NULL;
 }
 
 /* GlobalMemoryStatus as TD6's own runtime answered: 512 MB, plenty for 1999 and no overflow in
