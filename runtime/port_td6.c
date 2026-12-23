@@ -1,6 +1,7 @@
 /* Test Drive 6 on the AntiStatic runtime: the port's own set-up and frames, through the
    runtime core's port hooks (weak defaults in third_party/antistatic/runtime/win32). */
 #include <stdlib.h>
+#include <unistd.h>
 #include <strings.h>
 #include "runtime.h"
 #include "image.h"
@@ -48,7 +49,17 @@ void port_options_changed(void)
    ends on the virtual clock (wma.c) */
 void game_frame(unsigned long frame)
 {
-    (void)frame;
+    static long hang_at = -2;                   /* TD6_TEST_HANG=N (--test only): the game thread stops
+                                                   at frame N for good, to prove the smoke test fails on
+                                                   a freeze (tests/prove-hang.sh; as the Hard Truck 2 port) */
+    if (hang_at == -2) {
+        const char *h = port_getenv("TEST_HANG");
+        hang_at = h && *h && deterministic ? atol(h) : -1;
+    }
+    if (hang_at >= 0 && frame >= (unsigned long)hang_at) {
+        LOG(LOG_ALWAYS, "TD6_TEST_HANG: the game thread stops at frame %lu", frame);
+        for (;;) sleep(60);
+    }
     if (deterministic)
         wma_run_due(frame_clock_ms());
     camera_frame();

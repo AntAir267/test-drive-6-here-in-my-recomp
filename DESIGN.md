@@ -7,19 +7,19 @@ tools and runtime; each user's own TD6.exe is translated and compiled on their m
 
 ## Decisions
 
-### 1. Goal: faithful by default, extras as options (as 1nsane-native)
+### 1. Goal: faithful by default, extras as options (as the 1NSANE port)
 - Default is the game as shipped: same physics, AI, timing and look; original bugs kept except
   crashes. Extras are options, off = as shipped.
-- Targets (Ant's brief, 2026-10-24): runs natively on Linux (KDE Plasma Wayland; the handheld's
+- Targets (the maintainer's brief, 2026-10-24): runs natively on Linux (KDE Plasma Wayland; the handheld's
   2560x1600 at 200 % and the docked 2560x1440 at 165 Hz), any resolution with Hor+ widescreen and
   menus/HUD scaled sensibly (menus are 640x480 as shipped), correct timing at high refresh rates,
   full gamepad support in menus and races (Xbox layout, analog triggers, hot-plug, button
   prompts), movies and music.
 
-### 2. Translation: fork 1nsane-native's translator (decided 2026-10-24)
+### 2. Translation: fork the 1NSANE port's translator (decided 2026-10-24)
 Why: TD6.exe is the same kind of program as 1NSANE's Game.exe (32-bit MSVC, statically linked
 CRT, DirectX 7) and the translator handles it almost unchanged. tools/ is a copy of
-1nsane-native's pe.py, x86.py, discover.py, codegen.py, fpustack.py, recomp.py (+ lockstep,
+the 1NSANE port's pe.py, x86.py, discover.py, codegen.py, fpustack.py, recomp.py (+ lockstep,
 memdiff, profile, survey), with:
 - codegen: pushf/popf (the direction flag kept round inline memsets, 0x41b100), pusha/popa in
   16- and 32-bit forms, cpuid and rdtsc (runtime helpers, runtime/x86.c);
@@ -39,7 +39,7 @@ IKsPropertySet (EAX probe).
 
 Build config notes (builds/td6_1999.py): jump tables the bound search misreads (0x434a4c's
 `and eax,0xffff` before a `cmp ax,7; jb`, 0x4170be's register bound), the CRT memcpy/memmove
-byte tails indexed -4..-1 and -7..0 (read from their true starts; 1nsane-native's gog_1_0.py
+byte tails indexed -4..-1 and -7..0 (read from their true starts; the 1NSANE port's gog_1_0.py
 lacks the -7..0 one at 0x4b8262, a latent bug there for small backward memmoves), the two SEH
 continuations, and 21 entries Ghidra found that discovery only reached by jumps.
 
@@ -63,7 +63,7 @@ duration). Friction is not supported by our DirectInput (the slot stays empty). 
 rumble option makes controllers force-feedback devices, and dinput.c plays the effects on the
 motors (constant forces the big one, the square wave the small one).
 
-### 3. Runtime: fork of 1nsane-native's runtime
+### 3. Runtime: fork of the 1NSANE port's runtime
 Copied: the Windows/DirectX 7 stand-in core (kernel32, user32/gdi, advapi32 registry file,
 ole32, winmm, files, sync, mem, fpu, ddraw, d3d, the Vulkan renderer vk.c/vkthread.c, dinput,
 dsound, pad, win, options, swrast, prof). Left out: everything 1NSANE-specific (Enhanced menus,
@@ -102,11 +102,11 @@ disc's InstData\GameData\Common as it is.
 - tools/install.py (2026-10-25): from the CD, a copy of it, an ISO (its own ISO 9660 / Joliet
   reader, no 7-Zip needed), a zip holding the ISO, or a Windows install: copies Common, checks
   TD6.exe's hash against builds/*.py. Checked: from the disc zip and from the unpacked disc, both
-  byte-identical to the game copy. A launcher doing this on first start (as 1nsane-native's
+  byte-identical to the game copy. A launcher doing this on first start (as the 1NSANE port's
   AppImage) is the next step for other players.
 
 ### 5. Testing
-As 1nsane-native: --test (virtual clock, scripted keys TD6_KEYS="frame:KEY*hold,...",
+As the 1NSANE port: --test (virtual clock, scripted keys TD6_KEYS="frame:KEY*hold,...",
 TD6_PAD), frame dumps (TD6_DUMP_FRAMES=<dir>, TD6_DUMP_EVERY), hashes (--hash). Planned: the
 Unicorn lockstep reference (tools/lockstep.py, build/td6_ref) once races run, and Proton as the
 original's reference.
@@ -143,13 +143,13 @@ Screenshots: the renderer's own frame dumps (a spectacle capture takes in every 
   middle. The showroom's 3D view is widened too: its camera is built at start-up before the
   screen's shape is known, so a full-width viewport's perspective (kept in its record, + 0x28)
   is widened again at the next frame when the shape changes (also after window resizes).
-  The rev counter's needle (2026-11-05, Ant on the Steam Deck: "the speedometer glitches in the
+  The rev counter's needle (2026-11-05, the maintainer on the Steam Deck: "the speedometer glitches in the
   menu"): it was moved with the bar only when its box reached the bar's bottom (y 476), so at
   most angles it stayed behind while its dial went to the edge. Small pieces over the bar's end
   tiles (left: centre < 160, top >= 350; right: centre > 480, top >= 430) now go with them
   [verified: frame dumps at 1280x800 match the 4:3 needle at every angle; against the old
   renderer only the needle's pixels differ on the garage, class, buy and selected-car screens].
-  The view cone (2026-10-25, Ant saw pop-in at the screen's edges): the game draws a level
+  The view cone (2026-10-25, the maintainer saw pop-in at the screen's edges): the game draws a level
   model or an object only when its bounding sphere is inside a cone (0x432b90 level models,
   0x432d00 the others) whose side planes (0x585518 x, 0x585520 z) come from half the width
   (0x585590) over a focal length (0x5855a8 = width x 0.5625), built at a race's start (0x433b80)
@@ -171,7 +171,7 @@ Screenshots: the renderer's own frame dumps (a spectacle capture takes in every 
   choosing the controller there gives the same layout, shown and rebindable. Rumble (option
   "rumble": on, off, or a strength 25-100 % in place of the game's 75 %): the game's own force feedback (decision 2) on the pad - a light engine buzz all
   race, collisions on the big motor; with the XBOX layout the player's car is given joystick 1
-  for it. Betting by pad (2026-11-05, Ant on the Deck could not bet): PLACE YOUR BET (menu
+  for it. Betting by pad (2026-11-05, the maintainer on the Deck could not bet): PLACE YOUR BET (menu
   screen 114 in 0x65e260, alternating with 125, its list of bets, as the menu loop works through
   the panels [verified: memory reads]) takes the bet only as typed characters (a digit: bet * 10
   + digit; Backspace: bet / 10 [verified: 500, 3 x Backspace, 0, then 7: 7]); up/down move
@@ -181,7 +181,7 @@ Screenshots: the renderer's own frame dumps (a spectacle capture takes in every 
   takes one character a frame [verified]), and the title reads "PLACE YOUR BET - LEFT/RIGHT"
   (the menus' string table entry 102, 0x482570, pointed elsewhere while the screen is up)
   [verified: scripted pad, 500 -> 800, A: prize money screen, credits 16000 -> 15200, the
-  title's pointer back]. VIDEO OPTIONS' RESOLUTION (2026-11-05, Ant on the Deck: it read 640 x
+  title's pointer back]. VIDEO OPTIONS' RESOLUTION (2026-11-05, the maintainer on the Deck: it read 640 x
   480 while the picture is the screen's): with resolution = native the game's mode only sets its
   own coordinates and the picture fills the screen at the screen's resolution, so that line now
   shows the picture's size (hook on 0x422fa0, which formats the selected entry of the mode list
@@ -207,7 +207,7 @@ Screenshots: the renderer's own frame dumps (a spectacle capture takes in every 
   main menu's list (0x47ba90) leaves out MULTI PLAYER RACE and the only screen leading to them
   (79) is an empty stub (0x401a50). Unlocking them would be an extra of the port's own.
 
-- The registry file (registry.txt) was never read or written (the fork lost 1nsane-native's
+- The registry file (registry.txt) was never read or written (the fork lost the 1NSANE port's
   settings_load / settings_save calls): now loaded at start and saved at exit, with the motors
   stopped at exit. TD6 keeps its Properties dialog's settings there as two hex "Set" values,
   HKCU\Software\Infogrames\Test Drive 6\0.1 (decoded by 0x40bce0) and its subkey per 3D device
@@ -244,12 +244,12 @@ Screenshots: the renderer's own frame dumps (a spectacle capture takes in every 
   on all 1800 race frames; the player's compile step on Windows still unchecked. A 120 fps race
   of the player's build moves evenly (tick ratios 0.99-1.04).
 
-- v0.2.54 (2026-11-24, Ant via Recomp Advisor): caught exceptions on Clang/Windows builds fixed in
+- v0.2.54 (2026-11-24, the maintainer): caught exceptions on Clang/Windows builds fixed in
   the toolkit; TD6 has no resume points (no catches), so its translation is byte for byte the same
   and 0.2.0-alpha's Windows zip was not exposed: no new release. Checks [verified]: the four
   scenes identical to v0.2.51's; both downloads build; the Windows game under Proton 10's Wine
   equals the Linux Zig build on all 1800 race frames.
-- VIDEO OPTIONS (2026-12-14, Ant; public issue #1): RESOLUTION's list goes one past the game's
+- VIDEO OPTIONS (2026-12-14, the maintainer; public issue #1): RESOLUTION's list goes one past the game's
   modes to NATIVE (options.txt resolution = native; on leaving the game gets its largest mode),
   and a FRAME RATE line before EXIT sets frame_limit (60..240, SCREEN, UNLIMITED); both are saved
   to options.txt and applied at once (port_options_changed: renderer and widescreen re-read).
@@ -260,13 +260,43 @@ Screenshots: the renderer's own frame dumps (a spectacle capture takes in every 
   identical to baseline-54; the screen stepped, left and reopened (frame dumps; options.txt
   written, NATIVE kept); a race with the saved settings at 1280x800; the file compiles for
   Windows. [guess] the frame limit changing live (frame_limit_options) was not timed in real time.
+- AntiStatic v0.2.69 (2026-12-22, the maintainer; fixes the start on an older Vulkan loader,
+  Ubuntu 20.04): regenerated with the C runtime's own exception handlers named (CXX_FRAME_HANDLERS
+  0x460aed, SEH_HANDLERS 0x467ecc; FIXES.md): 2 C++ and 10 SEH tables read, 1394 functions. Checks
+  [verified]: menus, race and wide identical to baseline-vm; bet differs from frame 41 only because the
+  seeded PlayerData was rewritten on 2026-12-14 (the v0.2.54 build from the same saves gives the same
+  640 hashes); lockstep IDENTICAL over 1800 frames. Not run: the farm's two-GPU gate.
+- Smoke test (2026-12-22): tests/smoke.sh, declared in .t7-needs: the race scene off-screen (1800
+  frames, dumps every 150), judged by Games/tools/run-check and the memory hashes in tests/smoke.hash
+  (equal to the race baseline). TD6_TEST_HANG=N (--test) stops the game thread at presented frame N.
+  tests/prove-hang.sh [verified 2026-12-22]: normal PASS; frozen at 500 (menus) and 1700 (race) both
+  FAIL ("the turn is stuck", stopped at the time limit).
+- Clean downloads (2026-12-22): the release scripts
+  now map paths (-ffile-prefix-map), strip debug information from every shipped library and program,
+  delete all .pyc and end with tools/release/audit.sh (1NSANE's) on the folder and the packed file.
+- 0.2.2-alpha (built 2026-12-22, published 2026-12-23). Checks [verified]: audit.sh clean on both folders and both packed files; a wider scan
+  (nested archives, email, name, .pyc) clean but for FFmpeg's own source examples; the AppImage's setup
+  builds the game in 56 s; that build, the release tree's and the Windows game under Proton 10's Wine
+  give identical hashes over the 800-frame menu run; the smoke test passes on the player's build.
+  Two-GPU gate [verified 2026-12-22]: an AMD card (RADV, RDNA 3.5) and an NVIDIA one (with
+  VK_LAYER_KHRONOS_validation inserted: 0 VUID lines) both pass the source smoke with the recorded
+  hashes, and the 0.2.2 AppImage set up there passes the smoke too.
+  Clean machine [verified 2026-12-22]: tools/release/clean_check.py (AntTools' clean_test, as the
+  1NSANE port): setup on Ubuntu 20.04 (glibc 2.31, no compiler, no network, a path with spaces) in
+  34 s; smoke PASS; second launch doesn't rebuild; the built game starts in 24.04 with its own loader
+  and with 20.04's loader 1.2 in front (llvmpipe, offscreen): the v0.2.69 fix holds for TD6.
+- 0.2.1-alpha (2026-12-14, released; issue #1 closed): the VIDEO OPTIONS lines and options.txt on
+  first start. Checks [verified]: the AppImage's setup from the game folder builds the game in
+  21 s; through the new menu (800 frames, Enhanced), that build, the release tree's Zig build and
+  the Windows game under Proton 10's Wine give identical hashes. The release's tag is on the
+  public snapshot before the VERSION bump (0fd34f4 has it; moving the tag was refused).
 - v0.2.51 (2026-11-24): the DirectSoundEnumerate order fixed in the toolkit; regenerated (v0.2.47's
   icall -> ijump and SEH scope tables). Checks [verified]: the four scenes identical to v0.2.46's;
   a Zig build's heap now matches gcc's, frame 1 differing only in 69 bytes of decoded movie sound
   (±1: the system's FFmpeg against the bundled one, as at 0.1), so gcc and Zig hashes still split
   at frame 1 by FFmpeg alone.
 
-## Moving onto AntiStatic (branch antistatic, started 2026-11-12; Ant: every game fully onto it)
+## Moving onto AntiStatic (branch antistatic, started 2026-11-12; the maintainer: every game fully onto it)
 
 Merged into master 2026-11-24 (at v0.2.51; 0.2.0-alpha was released from the branch). The
 branch is kept for history; work goes on in master.
@@ -297,7 +327,7 @@ runtime until the checks below pass.
   processor count (TD6: one) and revision 0x0806; GlobalMemoryStatus 1 GB (TD6: 512 MB);
   GetDeviceCaps the program's screen size (TD6: 640 x 480). Not yet looked at: what still
   differs after call 602 (handles, start-up values at 0x50fc78 / 0x50fe50, the keyboard state).
-- Gaps sent to the AntiStatic chat: TD6's three renderer rules (the front end's frame across the
+- Gaps sent to the toolkit's maintainers: TD6's three renderer rules (the front end's frame across the
   screen with the needle, the menus' full-view background quad with depth on, the race HUD's
   middle 30 % centred) need a placement hook in runtime/d3d7/vk.c; the machine a game sees
   (CPUID, TSC and counter rates, processors, memory, computer name, test date) as port settings
@@ -325,7 +355,7 @@ runtime until the checks below pass.
   BLOCKING: runtime/d3d7/swrast.c defines swr_init, which replaces FFmpeg libswresample's in
   an -rdynamic executable: TD6's Bink and WMA players get the rasteriser's, so movies are silent
   ("sound 0 frames") and the music fails [verified: nm, the log]. TD6's own copy renamed them
-  swrast_*. Sent to the AntiStatic chat: fixed in v0.2.2.
+  swrast_*. Sent to the toolkit's maintainers: fixed in v0.2.2.
 - v0.2.2 (2026-11-13): pinned; both bugs fixed there (imports are weak references with their own
   stand-ins, so a runtime's weak default binds; swrast.c's functions are swrast_*). TD6's own
   cpu_cpuid, GetSystemInfo and mciSendCommandA gone: CPUID from PORT_CPUID_SIGNATURE 0x673,
@@ -353,7 +383,7 @@ runtime until the checks below pass.
   SetSurfaceDesc (LEGO Island 2's) refuses anything but a lone LPSURFACE, and TD6's texture
   manager passes WIDTH / HEIGHT / PITCH / PIXELFORMAT too (254 refusals in a race load: its
   level textures stay empty). TD6 master's SetSurfaceDesc in a scratch copy (work/tk-ssd) brings
-  the level back, 0 refusals. Sent to the AntiStatic chat. Fog: TD6 sets no FOGENABLE in these
+  the level back, 0 refusals. Sent to the toolkit's maintainers. Fog: TD6 sets no FOGENABLE in these
   races (VIDEO OPTIONS' USE FOGGING is OFF and a scripted RIGHT did not turn it on), so v0.2.8's
   fog default changes no frame here (v0.2.3 and v0.2.8 pixel-identical in the same environment).
   The quick race's conditions are a random pick (CM1-CM10 env scripts, TD6.log names the one):
@@ -365,7 +395,7 @@ runtime until the checks below pass.
   scratch build with the fix, so v0.2.9's other shared changes move no TD6 race frame here].
   Not looked at: the race-start burnout smoke (the autopilot does not spin its wheels; v0.2.9
   changed smoke sorting ties).
-- 2026-11-14, Ant on the branch build (the app-menu entry runs build/td6 of this checkout, so he
+- 2026-11-14, the maintainer on the branch build (the app-menu entry runs build/td6 of this checkout, so he
   has played the antistatic branch since 2026-11-13): "controllers are broken outside of menu
   even though they still vibrate". The toolkit's pad.c sends Windows' Xbox layout (Y the left
   stick's up/down, Z the triggers); TD6 reads X and Y only, Y being its pedals, so races had no
@@ -381,8 +411,8 @@ runtime until the checks below pass.
   on average), the scenery's sharpness the same as master's (pixel-identical where the races
   agree); real time off-screen at 120 fps: frames 8.33 ms +- 0.01, the extrapolation (0x62e164)
   stepping 0.24 / 0.27, the clock-spin guard making no difference; game-thread CPU 0.69 ms a race
-  frame (master 0.86); present mode and swapchain set up as master's. Asked Ant what he sees.
-- The judder (Ant, 2026-11-14: "I isolated the judder to vertical camera movement (like jumps or
+  frame (master 0.86); present mode and swapchain set up as master's. Asked the maintainer what he sees.
+- The judder (the maintainer, 2026-11-14: "I isolated the judder to vertical camera movement (like jumps or
   hills)"): the game's own camera, the same on master [verified: the camera position (0x58546c,
   0x585470, 0x585474) logged each frame of a real-time quick race at 120 fps on master (a
   worktree with the log) and on the branch: the frame on which a new physics tick starts (the
@@ -392,7 +422,7 @@ runtime until the checks below pass.
   tick: at 120 Hz and more that steps every fourth frame, which 1999's 30-60 fps hid. A fix is an
   extra of the port's own (smoothing the camera between ticks), not a repair.
   SMOOTH CAMERA, first try (camera smoothing alone, hooks on 0x431d70 / 0x431fc0): RULED OUT.
-  Ant: "now the opposite problem is happening, the game judders completely outside of that
+  the maintainer: "now the opposite problem is happening, the game judders completely outside of that
   vertical movement". The car (the chase camera's target) steps exactly as the camera did (the
   frame a tick starts on moves 2.02x as far at 120 fps, 2.42x at 165), so the game's camera kept
   the car still on screen; smoothing the camera alone left the car stepping against it (the car's
@@ -454,7 +484,7 @@ runtime until the checks below pass.
   0x70000000), the release scripts (they copy the translator: public releases wait until the
   toolkit is public).
 
-## Open reports (parked 2026-10-25, Ant)
+## Open reports (parked 2026-10-25, the maintainer)
 
 - Driving through objects "sometimes". Checked: a scripted quick race into an opponent and a
   wall is identical to the original code (lockstep, 1800 frames), and widescreen leaves the
@@ -478,5 +508,5 @@ runtime until the checks below pass.
    of the view, out of sight in the scripted drives.
 5. Options page (the Properties dialog's settings: 3D device, rendering, audio, movie) and the
    first-run tool (from the CD or ISO); the in-game VIDEO OPTIONS resolution list against the
-   port's resolution. Rumble: Ant to try on the real pad (strength done; maybe collisions
+   port's resolution. Rumble: the maintainer to try on the real pad (strength done; maybe collisions
    only, without the engine's steady buzz). A launcher for first start (install.py's job).

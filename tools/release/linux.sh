@@ -36,7 +36,10 @@ done
 
 TOOLS=$ROOT/build/rel-tools
 mkdir -p "$TOOLS" "$OUT"
-printf '#!/bin/sh\nexec %s cc -target %s "$@"\n' "$Z" "$T" > "$TOOLS/zcc"
+# no path of the building PC may reach the download (debug information, __FILE__): every compile maps
+# the home folder, then this checkout, to neutral names (clang: the last matching map wins)
+PREFIX_MAP="-ffile-prefix-map=$HOME=/build -ffile-prefix-map=$ROOT=/td6"
+printf '#!/bin/sh\nexec %s cc -target %s %s "$@"\n' "$Z" "$T" "$PREFIX_MAP" > "$TOOLS/zcc"
 chmod +x "$TOOLS/zcc"
 SYSINC="-idirafter /usr/include -idirafter /usr/include/x86_64-linux-gnu"
 TK=third_party/antistatic                  # (the AntiStatic toolkit: translator and most of the runtime)
@@ -135,6 +138,29 @@ EOF
 cp assets/icon.png "$A/td6-recomp.png"
 RUNTIME=()
 [ -f "$TP/appimage-runtime-x86_64" ] && RUNTIME=(--runtime-file "$TP/appimage-runtime-x86_64")
+echo "== no debug information, no compiled Python, then the privacy audit (the last word on the AppDir)"
+# the prebuilt SDL3 and FFmpeg libraries were built elsewhere with debug information: strip it from the
+# copies; programs and stand-ins lose their symbols too
+find "$B/lib" -name '*.a' -exec strip --strip-debug {} +
+# FFmpeg keeps its configure command (with the building PC's paths) in each library as a string:
+# overwrite the folder holding the main checkout with a neutral path of the same length, so nothing else moves
+python3 - "$(dirname "$(dirname "$(realpath "$(git rev-parse --git-common-dir)")")")" "$B/lib" <<'EOP'
+import os, sys
+old = sys.argv[1].encode(); new = b'/build' + b'/' * (len(old) - 6)
+for n in os.listdir(sys.argv[2]):
+    if n.endswith('.a'):
+        p = os.path.join(sys.argv[2], n); d = open(p, 'rb').read()
+        if old in d: open(p, 'wb').write(d.replace(old, new))
+EOP
+strip --strip-unneeded "$B"/lib/stubs/*.so
+strip "$A/usr/bin/td6-recomp"
+find "$A" -name __pycache__ -prune -exec rm -r {} +
+find "$A" -name '*.pyc' -delete
+bash tools/release/audit.sh "$A" || { echo "release: the AppDir names this PC (above); nothing packed"; exit 1; }
 ARCH=x86_64 "$TP/appimagetool-x86_64.AppImage" --no-appstream "${RUNTIME[@]}" "$A" \
     "$OUT/Test_Drive_6-Here_In_My_Recomp-$REL-x86_64.AppImage" >/dev/null
 ls -la "$OUT/Test_Drive_6-Here_In_My_Recomp-$REL-x86_64.AppImage"
+# the packed file too, unpacked (what players get)
+X=$(mktemp -d); (cd "$X" && "$OUT/Test_Drive_6-Here_In_My_Recomp-$REL-x86_64.AppImage" --appimage-extract >/dev/null)
+bash tools/release/audit.sh "$X" || { rm -rf "$X"; echo "release: the AppImage names this PC (above)"; exit 1; }
+rm -rf "$X"

@@ -40,6 +40,11 @@ NONLOCAL_JUMPS = [
 
 # Imports that never return.
 NORETURN_IMPORTS = ['ExitProcess', 'ExitThread', 'TerminateProcess']
+# the C runtime's own copies of __CxxFrameHandler and _except_handler3, so their exception tables
+# (2 and 10) are read (FIXES.md 2026-12-21; AntiStatic v0.2.68 prints these) [verified: the translator's
+# unnamed-handler warning lists exactly these]
+CXX_FRAME_HANDLERS = [0x460aed]
+SEH_HANDLERS = [0x467ecc]
 
 TABLES = []
 # Functions the runtime may hook: hook_<name> is a function pointer, NULL unless set, run at the

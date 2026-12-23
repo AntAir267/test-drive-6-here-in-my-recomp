@@ -30,7 +30,9 @@ rm -rf "$R"; mkdir -p "$R/obj" "$OUT"
 TK=third_party/antistatic                  # (the AntiStatic toolkit: translator and most of the runtime)
 RT_INC="-Iruntime -I$TK/runtime/cpu -I$TK/runtime/win32 -I$TK/runtime/d3d7"
 INC="$RT_INC -Igen -I$W/sdl3/include -I$W/ffmpeg/include -I$W/zlib/include -I$W/vulkan/include"
-COMMON="-std=gnu11 -g -fno-strict-aliasing -fno-omit-frame-pointer"
+# no path of the building PC may reach the download: the home folder, then this checkout, mapped away
+PREFIX_MAP="-ffile-prefix-map=$HOME=/build -ffile-prefix-map=$ROOT=/td6"
+COMMON="-std=gnu11 -g -fno-strict-aliasing -fno-omit-frame-pointer $PREFIX_MAP"
 
 echo "== the runtime, for Windows (the toolkit's runtime/win standing in for the POSIX pieces)"
 for f in $TK/runtime/cpu/fpu.c $TK/runtime/win32/*.c $TK/runtime/d3d7/*.c runtime/*.c $TK/runtime/win/platform.c; do
@@ -85,7 +87,7 @@ cp -a "$ZW" "$B/zig"
 rm -rf "$B/zig/doc"
 
 echo "== the launcher"
-"$Z" cc -target $T -O2 -I"$W/sdl3/include" -o "$B/td6-recomp.exe" launcher/launcher.c "$R/td6.res" \
+"$Z" cc -target $T -O2 $PREFIX_MAP -I"$W/sdl3/include" -o "$B/td6-recomp.exe" launcher/launcher.c "$R/td6.res" \
     "$W/sdl3/lib/libSDL3.a" $SYSLIBS
 rm -f "$B"/*.pdb
 
@@ -114,8 +116,28 @@ cp "$ZW/lib/libc/mingw/COPYING" "$L/MinGW-w64-COPYING.txt" 2>/dev/null || true
 cp "$W/python-win/python/LICENSE.txt" "$L/Python-LICENSE.txt"
 cp "$W"/capstone-win/capstone-*.dist-info/LICENSE.TXT "$L/Capstone-LICENSE.txt"
 
+echo "== no debug information, no compiled Python, then the privacy audit (the last word on the folder)"
+find "$B/lib" -name '*.a' ! -name 'libvulkan-1.a' -exec strip --strip-debug {} +   # (not the Vulkan import library: no code, and strip can't read it)
+# FFmpeg keeps its configure command (with the building PC's paths) in each library as a string:
+# overwrite the folder holding the main checkout with a neutral path of the same length, so nothing else moves
+python3 - "$(dirname "$(dirname "$(realpath "$(git rev-parse --git-common-dir)")")")" "$B/lib" <<'EOP'
+import os, sys
+old = sys.argv[1].encode(); new = b'/build' + b'/' * (len(old) - 6)
+for n in os.listdir(sys.argv[2]):
+    if n.endswith('.a'):
+        p = os.path.join(sys.argv[2], n); d = open(p, 'rb').read()
+        if old in d: open(p, 'wb').write(d.replace(old, new))
+EOP
+find "$B" -name __pycache__ -prune -exec rm -r {} +
+find "$B" -name '*.pyc' -delete
+bash tools/release/audit.sh "$B" || { echo "release: the bundle names this PC (above); no zip"; exit 1; }
+
 echo "== zip"
 ZIP=Test_Drive_6-Here_In_My_Recomp-$REL-windows-x86_64.zip
 rm -f "$OUT/$ZIP"
 (cd "$OUT" && zip -q -r -9 "$ZIP" td6-recomp)
 ls -la "$OUT/$ZIP"
+# the zip too, unpacked (what players get)
+X=$(mktemp -d); unzip -q "$OUT/$ZIP" -d "$X"
+bash tools/release/audit.sh "$X" || { rm -rf "$X"; echo "release: the zip names this PC (above)"; exit 1; }
+rm -rf "$X"

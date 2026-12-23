@@ -413,7 +413,7 @@ void padgame_frame(unsigned long frame)
    triggers together (LT - RT: RT accelerates, LT brakes, as Windows' driver puts an Xbox
    controller's triggers on one axis) and the left stick's up/down goes to Z: the layout TD6's
    own runtime gave it. The toolkit's default is Windows' with Y and Z the other way round, which
-   left the races with no pedals [verified 2026-11-14: Ant, "controllers are broken outside of
+   left the races with no pedals [verified 2026-11-14: the maintainer, "controllers are broken outside of
    menu"; the race's Y read the left stick]. Buttons and the D-pad as the toolkit's (the same
    order TD6's runtime used). */
 static const int td6_joy_button[PAD_BUTTONS] = {0, 1, 2, 3, 6, 10, 7, 8, 9, 4, 5, -1, -1, -1, -1, 11,
