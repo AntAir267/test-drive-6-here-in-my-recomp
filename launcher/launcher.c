@@ -15,6 +15,10 @@
 
    Without a window (--setup-from <CD, folder, .iso or .zip> [--no-launch]) it does the same in the
    terminal: for tests and for those who prefer it. --setup shows the setup again. */
+#ifndef _WIN32
+#include <errno.h>
+#include <unistd.h>
+#endif
 #include <SDL3/SDL.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -484,6 +488,13 @@ static void launch_game(int argc, char **argv)
         if (SDL_strcmp(argv[i], "--setup"))
             args[k++] = argv[i];
     args[k] = NULL;
+#ifndef _WIN32
+    /* become the game: a sandbox or container ends, and the game with it, when the program it
+       started exits, so the launcher can't start the game and leave */
+    SDL_Quit();
+    execv(g, (char *const *)args);
+    fprintf(stderr, "cannot start %s: %s\n", g, strerror(errno));   /* (then as on Windows) */
+#endif
     SDL_PropertiesID pr = SDL_CreateProperties();
     SDL_SetPointerProperty(pr, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, (void *)args);
     SDL_SetBooleanProperty(pr, SDL_PROP_PROCESS_CREATE_BACKGROUND_BOOLEAN, true);

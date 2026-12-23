@@ -260,6 +260,11 @@ Screenshots: the renderer's own frame dumps (a spectacle capture takes in every 
   identical to baseline-54; the screen stepped, left and reopened (frame dumps; options.txt
   written, NATIVE kept); a race with the saved settings at 1280x800; the file compiles for
   Windows. [guess] the frame limit changing live (frame_limit_options) was not timed in real time.
+- The launcher becomes the game on Linux (2026-12-23, 0.2.3): it used to start the game in the
+  background and exit, and in a sandbox with its own process space (bubblewrap --unshare-pid,
+  containers) that ended the game at once. Now execv; Windows as before. Checks [verified]:
+  tests/launcher_sandbox.sh fails with 0.2.2's launcher (0 frames) and passes with the new one (400);
+  a rebuild in the sandbox goes on into the game.
 - AntiStatic v0.2.69 (2026-12-22, the maintainer; fixes the start on an older Vulkan loader,
   Ubuntu 20.04): regenerated with the C runtime's own exception handlers named (CXX_FRAME_HANDLERS
   0x460aed, SEH_HANDLERS 0x467ecc; FIXES.md): 2 C++ and 10 SEH tables read, 1394 functions. Checks
@@ -271,11 +276,8 @@ Screenshots: the renderer's own frame dumps (a spectacle capture takes in every 
   (equal to the race baseline). TD6_TEST_HANG=N (--test) stops the game thread at presented frame N.
   tests/prove-hang.sh [verified 2026-12-22]: normal PASS; frozen at 500 (menus) and 1700 (race) both
   FAIL ("the turn is stuck", stopped at the time limit).
-- Clean downloads (2026-12-22): the release scripts
-  now map paths (-ffile-prefix-map), strip debug information from every shipped library and program,
-  delete all .pyc and end with tools/release/audit.sh (1NSANE's) on the folder and the packed file.
-- 0.2.2-alpha (built 2026-12-22, published 2026-12-23). Checks [verified]: audit.sh clean on both folders and both packed files; a wider scan
-  (nested archives, email, name, .pyc) clean but for FFmpeg's own source examples; the AppImage's setup
+- The release scripts strip debug information and ship no .pyc (2026-12-22), and end with an audit.
+- 0.2.2-alpha (built 2026-12-22, published 2026-12-23). Checks [verified]: both audits pass; the AppImage's setup
   builds the game in 56 s; that build, the release tree's and the Windows game under Proton 10's Wine
   give identical hashes over the 800-frame menu run; the smoke test passes on the player's build.
   Two-GPU gate [verified 2026-12-22]: an AMD card (RADV, RDNA 3.5) and an NVIDIA one (with
