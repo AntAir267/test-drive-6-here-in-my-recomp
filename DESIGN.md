@@ -265,6 +265,11 @@ Screenshots: the renderer's own frame dumps (a spectacle capture takes in every 
   containers) that ended the game at once. Now execv; Windows as before. Checks [verified]:
   tests/launcher_sandbox.sh fails with 0.2.2's launcher (0 frames) and passes with the new one (400);
   a rebuild in the sandbox goes on into the game.
+- 0.2.3-alpha (built 2026-12-23). Checks [verified]: both audits pass; the AppImage by itself, in a
+  sandbox on Ubuntu 26.04 and in one on SteamOS (Steam Deck, RADV VANGOGH) gives the same 400 frame
+  hashes; the smoke test passes on the player's build; the Windows game under Proton 10's Wine equals
+  the Linux one over 500 menu frames; clean Ubuntu 20.04: setup, smoke, a second launch (the game
+  itself now, on SDL's offscreen driver) and a start with 20.04's Vulkan loader.
 - AntiStatic v0.2.69 (2026-12-22, the maintainer; fixes the start on an older Vulkan loader,
   Ubuntu 20.04): regenerated with the C runtime's own exception handlers named (CXX_FRAME_HANDLERS
   0x460aed, SEH_HANDLERS 0x467ecc; FIXES.md): 2 C++ and 10 SEH tables read, 1394 functions. Checks
