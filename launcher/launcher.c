@@ -17,6 +17,7 @@
    terminal: for tests and for those who prefer it. --setup shows the setup again. */
 #ifndef _WIN32
 #include <errno.h>
+#include <sys/stat.h>
 #include <unistd.h>
 #endif
 #include <SDL3/SDL.h>
@@ -101,8 +102,26 @@ static void make_dirs(const char *p)
 
 static SDL_EnumerationResult remove_entry(void *ud, const char *dir, const char *name);
 
+/* a link (or a Windows junction): it may be removed, never what it points to (SDL_GetPathInfo follows links) */
+static int is_link(const char *p)
+{
+#ifdef _WIN32
+    WCHAR *w = (WCHAR *)SDL_iconv_string("UTF-16LE", "UTF-8", p, SDL_strlen(p) + 1);
+    DWORD a = w ? GetFileAttributesW(w) : INVALID_FILE_ATTRIBUTES;
+    SDL_free(w);
+    return a != INVALID_FILE_ATTRIBUTES && (a & FILE_ATTRIBUTE_REPARSE_POINT);
+#else
+    struct stat s;
+    return !lstat(p, &s) && S_ISLNK(s.st_mode);
+#endif
+}
+
 static void remove_tree(const char *p)
 {
+    if (is_link(p)) {
+        SDL_RemovePath(p);
+        return;
+    }
     SDL_EnumerateDirectory(p, remove_entry, NULL);
     SDL_RemovePath(p);
 }
@@ -113,7 +132,7 @@ static SDL_EnumerationResult remove_entry(void *ud, const char *dir, const char 
     char p[1024];
     SDL_PathInfo i;
     SDL_snprintf(p, sizeof p, "%s%s", dir, name);   /* (dir ends in a separator) */
-    if (SDL_GetPathInfo(p, &i) && i.type == SDL_PATHTYPE_DIRECTORY)
+    if (!is_link(p) && SDL_GetPathInfo(p, &i) && i.type == SDL_PATHTYPE_DIRECTORY)
         remove_tree(p);
     else
         SDL_RemovePath(p);
@@ -239,11 +258,11 @@ static int install(const char *src)
     path(g, sizeof g, user, "game");
     say("Copying the game's files", "from your Test Drive 6 CD (nothing on it is run, only read)");
     set_progress(-1);
-    remove_tree(g);                     /* (what a stopped run left) */
-    const char *args[] = {src, "--to", g, NULL};
+    /* (install.py replaces game/ only once the new copy is complete: setup itself removes nothing there,
+       which may be the player's own copy, or a link to it) */
+    const char *args[] = {src, "--to", g, "--replace", NULL};
     int code = run_tool("install.py", args);
     if (code != 0) {
-        remove_tree(g);
         say(code == 2 ? "This TD6.exe isn't the known release" : "Could not copy the game's files", last_output);
         return 0;
     }
@@ -504,7 +523,7 @@ static void launch_game(int argc, char **argv)
         SDL_DestroyProcess(p);
 }
 
-/* where a copy is often found: the game folder already filled, a CD in the drive */
+/* where a copy is often found: a CD in the drive, a disc image or a drive the desktop has mounted */
 typedef struct { char *out; size_t n; int found; } FindCd;
 
 static SDL_EnumerationResult find_cd_cb(void *ud, const char *dir, const char *name)

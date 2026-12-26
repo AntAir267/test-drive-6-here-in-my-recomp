@@ -260,12 +260,21 @@ Screenshots: the renderer's own frame dumps (a spectacle capture takes in every 
   identical to baseline-54; the screen stepped, left and reopened (frame dumps; options.txt
   written, NATIVE kept); a race with the saved settings at 1280x800; the file compiles for
   Windows. [guess] the frame limit changing live (frame_limit_options) was not timed in real time.
+- Setup never deletes a player's copy (2026-12-24, 0.2.4): it used to empty the user folder's game/
+  before copying, following links, so a link to the player's own folder, choosing that folder itself,
+  or a source that then failed lost files. Now tools/install.py --replace copies beside it, checks
+  the copy is complete and a known release, and only then swaps; links are removed, not followed; a
+  source that is game/ already is used as it is; one inside game/ is refused. Checks [verified]:
+  tests/setup_safety.py, 15 cases on throwaway folders, passes with the finished Linux launcher (0.2.3's failed 10 of the
+  first 13) and, under Wine, the 9 without links with the Windows one. Junctions on real Windows: not
+  run yet (the packed test needs a PC in Windows). Also: a full setup, smoke, the sandbox start, clean
+  Ubuntu 20.04, and the Windows game under Wine equal to the Linux one over 500 menu frames.
 - The launcher becomes the game on Linux (2026-12-23, 0.2.3): it used to start the game in the
   background and exit, and in a sandbox with its own process space (bubblewrap --unshare-pid,
   containers) that ended the game at once. Now execv; Windows as before. Checks [verified]:
   tests/launcher_sandbox.sh fails with 0.2.2's launcher (0 frames) and passes with the new one (400);
   a rebuild in the sandbox goes on into the game.
-- 0.2.3-alpha (built 2026-12-23). Checks [verified]: both audits pass; the AppImage by itself, in a
+- 0.2.3-alpha (built 2026-12-23, published 2026-12-24). Checks [verified]: both audits pass; the AppImage by itself, in a
   sandbox on Ubuntu 26.04 and in one on SteamOS (Steam Deck, RADV VANGOGH) gives the same 400 frame
   hashes; the smoke test passes on the player's build; the Windows game under Proton 10's Wine equals
   the Linux one over 500 menu frames; clean Ubuntu 20.04: setup, smoke, a second launch (the game

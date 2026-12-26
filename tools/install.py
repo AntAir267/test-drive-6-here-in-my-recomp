@@ -142,14 +142,35 @@ def install_from_iso(path, to, shown=None):
     raise SystemExit(f'{path}: no InstData/GameData/Common with TD6.exe on this disc (is it Test Drive 6?)')
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    ap.add_argument('source')
-    ap.add_argument('--to', default=DEFAULT_TO)
-    a = ap.parse_args()
-    src, to = os.path.abspath(os.path.expanduser(a.source)), os.path.abspath(os.path.expanduser(a.to))
-    if os.path.exists(to) and os.listdir(to):
-        raise SystemExit(f'{to} is not empty: remove it first (or pass --to)')
+def inside(p, folder):
+    """p is folder or something in it, links followed"""
+    p, folder = (os.path.normcase(os.path.realpath(x)) for x in (p, folder))
+    return p == folder or p.startswith(folder.rstrip(os.sep) + os.sep)
+
+
+def is_link(p):
+    return os.path.islink(p) or getattr(os.path, "isjunction", lambda _: False)(p)   # (3.12 on)
+
+
+def writable(folder):
+    """a copy of a CD's files is read-only: make ours writable, so it can be replaced one day"""
+    for d, dirs, files in os.walk(folder):
+        for x in [d] + [os.path.join(d, f) for f in files]:
+            if not is_link(x):
+                os.chmod(x, os.stat(x).st_mode | 0o600 | (0o100 if x == d else 0))
+
+
+def discard(p):
+    """remove p, a folder of setup's own; a link goes, never what it points to"""
+    if is_link(p):
+        os.unlink(p)
+    elif os.path.isdir(p):
+        writable(p)
+        shutil.rmtree(p)                # (removes links inside, doesn't follow them)
+
+
+def copy(src, to):
+    """the game's files from src into to, which isn't there yet"""
     tmp = None
     try:
         if os.path.isdir(src):
@@ -157,7 +178,7 @@ def main():
             if not g:
                 raise SystemExit(f'{src}: no TD6.exe with its archives here or in InstData/GameData/Common')
             print(f'copying the game data from {g} ...')
-            shutil.copytree(g, to)
+            shutil.copytree(g, to, dirs_exist_ok=True)
         elif zipfile.is_zipfile(src):
             z = zipfile.ZipFile(src)
             isos = [i for i in z.infolist() if i.filename.lower().endswith('.iso')]
@@ -173,17 +194,82 @@ def main():
     finally:
         if tmp and os.path.exists(tmp):
             os.remove(tmp)
+    writable(to)
+
+
+def check(to, shown):
+    """0 a complete copy of a known release, 1 incomplete, 2 another release"""
     missing = [n for n in NEEDED if not find_ci(to, n)]
     if missing:
         print('warning: not found in the copy:', ', '.join(missing))
-    exe = find_ci(to, 'TD6.exe')
-    h = sha256(exe)
+    h = sha256(find_ci(to, 'TD6.exe'))
     build = known_builds().get(h)
     if build:
-        print(f'TD6.exe is the {build} release: ready (make GAME={to}, or plain make for the default folder)')
-    else:
-        print(f'TD6.exe has sha256 {h}, a release the translator has no build for (builds/): '
-              'the copy is kept, but it will not run until one is added')
+        print(f'TD6.exe is the {build} release: ready (make GAME={shown}, or plain make for the default folder)')
+        return 1 if missing else 0
+    print(f'TD6.exe has sha256 {h}, a release the translator has no build for (builds/)')
+    return 2
+
+
+def replace(src, to):
+    """src's game in place of to (the launcher's setup). Nothing already there is touched until the new copy is
+    complete and known; links are never followed when removing; a source that is to itself is used as it is."""
+    new, old = to + '.setup-new', to + '.setup-old'
+    if not os.path.lexists(to) and os.path.lexists(old):    # (a run stopped between the two renames below)
+        os.rename(old, to)
+    g = game_folder(src) if os.path.isdir(src) else None
+    if g and os.path.isdir(to) and os.path.realpath(g) == os.path.realpath(to):
+        print(f'{to} is that folder already: used as it is')
+        return check(to, to)
+    for mine in (to, new, old):
+        if os.path.lexists(mine) and inside(src, mine):
+            raise SystemExit(f"{src} is inside setup's own folder ({mine}), which this would replace: "
+                             'move it somewhere else and choose it there. Nothing was changed.')
+    if g and inside(os.path.dirname(to), g):
+        raise SystemExit(f"{g} holds setup's own folder ({to}): choose another copy. Nothing was changed.")
+    discard(new)
+    os.makedirs(os.path.dirname(to), exist_ok=True)
+    try:
+        copy(src, new)
+        code = check(new, to)
+        if code == 1:
+            print('The copy is incomplete, so nothing was changed.')
+        if code:
+            return code
+        discard(old)
+        if os.path.lexists(to):
+            os.rename(to, old)
+        try:
+            os.rename(new, to)
+        except OSError:
+            if os.path.lexists(old):
+                os.rename(old, to)
+            raise
+    except OSError as e:
+        raise SystemExit(f'could not copy the files: {e}. Nothing already installed was changed.')
+    finally:
+        discard(new)
+    try:
+        discard(old)
+    except OSError as e:                # (in use, say: the next setup tries again)
+        print(f'note: {old} could not be removed: {e}')
+    return 0
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
+    ap.add_argument('source')
+    ap.add_argument('--to', default=DEFAULT_TO)
+    ap.add_argument('--replace', action='store_true', help='put the new copy in place of what is there, once it is complete')
+    a = ap.parse_args()
+    src, to = os.path.abspath(os.path.expanduser(a.source)), os.path.abspath(os.path.expanduser(a.to))
+    if a.replace:
+        sys.exit(replace(src, to))
+    if os.path.exists(to) and os.listdir(to):
+        raise SystemExit(f'{to} is not empty: remove it first (or pass --to)')
+    copy(src, to)
+    if check(to, to) == 2:
+        print('the copy is kept, but it will not run until one is added')
         sys.exit(2)
 
 

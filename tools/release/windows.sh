@@ -135,7 +135,15 @@ bash tools/release/audit.sh "$B" || { echo "release: the bundle names this PC (a
 echo "== zip"
 ZIP=Test_Drive_6-Here_In_My_Recomp-$REL-windows-x86_64.zip
 rm -f "$OUT/$ZIP"
+# one old date on everything: Zig on Windows stands still on a file dated ahead of the PC's clock, and a zip's dates
+# carry no time zone, so files stamped with our local time are in the future further west (from AntTools)
+find "$OUT/td6-recomp" -exec touch -h -d 2020-01-01 {} +
 (cd "$OUT" && zip -q -r -9 "$ZIP" td6-recomp)
+python3 - "$OUT/$ZIP" <<'EOF3' || { rm -f "$OUT/$ZIP"; exit 1; }
+import sys, zipfile
+late = [i.filename for i in zipfile.ZipFile(sys.argv[1]).infolist() if i.date_time[0] > 2020]
+sys.exit("release: files with a new date in the zip, such as " + late[0] if late else 0)
+EOF3
 ls -la "$OUT/$ZIP"
 # the zip too, unpacked (what players get)
 X=$(mktemp -d); unzip -q "$OUT/$ZIP" -d "$X"
